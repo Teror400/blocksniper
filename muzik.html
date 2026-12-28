@@ -1,3 +1,7 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin">
-<style>body{margin:0;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
-<script>const v=new URLSearchParams(location.search).get('v')||'';if(/^[\w-]{11}$/.test(v)){const f=document.createElement('iframe');f.allow='autoplay; encrypted-media';f.referrerPolicy='strict-origin-when-cross-origin';f.src='https://www.youtube.com/embed/'+v+'?autoplay=1&playsinline=1&loop=1&playlist='+v;document.body.append(f)}</script>
+<style>body{margin:0;background:#000;overflow:hidden}#p{border:0;width:100vw;height:100vh;display:block}</style><div id="p"></div>
+<script>const v=new URLSearchParams(location.search).get('v')||'',post=s=>parent.postMessage({yt:s},'*');post('page');
+function onYouTubeIframeAPIReady(){if(!/^[\w-]{11}$/.test(v))return post('err2');
+ new YT.Player('p',{width:'100%',height:'100%',videoId:v,playerVars:{autoplay:1,playsinline:1,loop:1,playlist:v,origin:location.origin},
+  events:{onReady:e=>{post('ready');e.target.playVideo()},onStateChange:e=>{if(e.data===1)post('playing')},onError:e=>post('err'+e.data)}})}
+</script><script src="https://www.youtube.com/iframe_api"></script>

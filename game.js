@@ -320,7 +320,7 @@ $('pclose').onclick=()=>$('panel').hidden=true;
 const PLAYER='https://teror400.github.io/blocksniper/muzik.html';
 const song=new Audio();song.loop=true;
 const ytId=u=>(u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/live\/|\/embed\/)([\w-]{11})(?![\w-])/)||[])[1];
-function ytMin(m){$('yt').classList.toggle('min',m);$('ytx').textContent=m?'▲':'✕'}
+function ytMin(m){$('yt').classList.toggle('min',m);$('ytx').textContent=m?'▼ Videoyu aç':'▲ Kapat'}
 function stopSong(){ytMin(false);clearTimeout(ytT);song.pause();song.removeAttribute('src');$('yt').hidden=true;$('ytf').src='about:blank'}
 function playSong(u){u=u.trim();const v=ytId(u),say_=t=>$('mmsg').textContent=t;stopSong();
  if(v){$('ytf').src=PLAYER+'?v='+v+'&t='+Date.now();$('yt').hidden=false;yts('Açılıyor…');ytT=setTimeout(()=>yts('Oynatıcı açılmadı'),8000)}
@@ -331,7 +331,7 @@ $('murl').value=cfg.song||'';
 ['mbtn','mopen'].forEach(i=>$(i).onclick=()=>{$('mus').hidden=false;$('panel').hidden=true});
 $('mclose').onclick=()=>$('mus').hidden=true;$('mplay').onclick=()=>playSong($('murl').value);$('mstop').onclick=()=>{stopSong();$('mmsg').textContent='Durduruldu.'};$('ytx').onclick=()=>ytMin(!$('yt').classList.contains('min'));
 {let d=null;$('ytbar').addEventListener('pointerdown',e=>{const r=$('yt').getBoundingClientRect();d=[e.clientX-r.x,e.clientY-r.y]});
- addEventListener('pointermove',e=>{if(!d)return;$('yt').style.left=Math.max(0,Math.min(innerWidth-204,e.clientX-d[0]))+'px';$('yt').style.top=Math.max(0,Math.min(innerHeight-228,e.clientY-d[1]))+'px'});addEventListener('pointerup',()=>d=null)}
+ addEventListener('pointermove',e=>{if(!d)return;$('yt').style.left=Math.max(0,Math.min(innerWidth-204,e.clientX-d[0]))+'px';$('yt').style.top=Math.max(0,Math.min(innerHeight-240,e.clientY-d[1]))+'px'});addEventListener('pointerup',()=>d=null)}
 
 function toMenu(){playing=false;practice=false;firing=false;look=joy=null;mx=mz=0;$('knob').style.transform='';
  if(cli){if(cli.connected)send('bye',{});cli.end();cli=null}

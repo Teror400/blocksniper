@@ -42,7 +42,7 @@ cyl(awm,.022,.75,-1.3,-.2,MT);cyl(awm,.034,.13,-1.71,-.2,DK);cyl(awm,.038,.34,-.
 box(.33,-.19,-.3,.09,.025,.025,MT,awm);box(.37,-.21,-.3,.04,.04,.04,DK,awm);for(const s of[-.04,.04]){box(.25+s,-.33,-.92,.018,.18,.018,DK,awm).rotation.z=s*5}
 for(const p of[akm,awm]){box(.27,-.33,p==akm?-.72:-.8,.11,.1,.13,0xe8b98f,p);box(.33,-.4,-.3,.13,.13,.22,0x3b4636,p)}
 const muzzle=box(.25,-.2,-1.2,.14,.14,.14,0xffee55,gunModel);muzzle.visible=false;cam.add(gunModel);scene.add(cam);
-function feed(t,ice,fire){if(t.startsWith('Sen → ')){const v=t.slice(6);kill(v);t=name+' → '+v;ice=skinOn();fire=fireOn()}const e=document.createElement('div');e.textContent=fire?'🔥 '+t+' 🔥':ice?'❄ '+t+' ❄':t;if(fire)e.className='alev';else if(ice)e.className='buz';$('feed').append(e);setTimeout(()=>e.remove(),4000);}
+function feed(t,ice,fire){if(t.startsWith('Sen → ')){const v=t.slice(6);kill(v);t=name+' → '+v;ice=skinOn();fire=fireOn()}if(t.includes(' → '))return;const e=document.createElement('div');e.textContent=fire?'🔥 '+t+' 🔥':ice?'❄ '+t+' ❄':t;if(fire)e.className='alev';else if(ice)e.className='buz';$('feed').append(e);setTimeout(()=>e.remove(),4000);}
 function spawn(){let best=spawns[0],bd=-1;for(const s of spawns){let m=999;for(const q of Object.values(peers))m=Math.min(m,Math.hypot(q.g.position.x-s[0],q.g.position.z-s[1]));m+=Math.random()*8;if(m>bd){bd=m;best=s}}
  me.p.set(best[0],0,best[1]);me.yaw=Math.atan2(best[0],best[1]);me.pit=0;me.vy=0;me.streak=0;me.crouch=false;me.eye=1.6;$('crch').classList.remove('on');me.hp=100;me.frz=0;me.dead=0;me.safe=2;me.ammo=[30,5];me.rel=0}
 function send(t,o,opt){if(cli&&cli.connected)cli.publish(base+t,JSON.stringify(Object.assign({id},o)),opt)}
@@ -320,7 +320,8 @@ $('pclose').onclick=()=>$('panel').hidden=true;
 const PLAYER='https://teror400.github.io/blocksniper/muzik.html';
 const song=new Audio();song.loop=true;
 const ytId=u=>(u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/live\/|\/embed\/)([\w-]{11})(?![\w-])/)||[])[1];
-function stopSong(){clearTimeout(ytT);song.pause();song.removeAttribute('src');$('yt').hidden=true;$('ytf').src='about:blank'}
+function ytMin(m){$('yt').classList.toggle('min',m);$('ytx').textContent=m?'▲':'✕'}
+function stopSong(){ytMin(false);clearTimeout(ytT);song.pause();song.removeAttribute('src');$('yt').hidden=true;$('ytf').src='about:blank'}
 function playSong(u){u=u.trim();const v=ytId(u),say_=t=>$('mmsg').textContent=t;stopSong();
  if(v){$('ytf').src=PLAYER+'?v='+v+'&t='+Date.now();$('yt').hidden=false;yts('Açılıyor…');ytT=setTimeout(()=>yts('Oynatıcı açılmadı'),8000)}
  else if(/^https:\/\/\S+$/i.test(u)){song.src=u;song.play().then(()=>say_('Şarkı çalıyor.')).catch(()=>say_('Bu link bir ses dosyası değil, çalınamadı.'))}
@@ -328,7 +329,7 @@ function playSong(u){u=u.trim();const v=ytId(u),say_=t=>$('mmsg').textContent=t;
  cfg.song=u;save()}
 $('murl').value=cfg.song||'';
 ['mbtn','mopen'].forEach(i=>$(i).onclick=()=>{$('mus').hidden=false;$('panel').hidden=true});
-$('mclose').onclick=()=>$('mus').hidden=true;$('mplay').onclick=()=>playSong($('murl').value);$('mstop').onclick=()=>{stopSong();$('mmsg').textContent='Durduruldu.'};$('ytx').onclick=stopSong;
+$('mclose').onclick=()=>$('mus').hidden=true;$('mplay').onclick=()=>playSong($('murl').value);$('mstop').onclick=()=>{stopSong();$('mmsg').textContent='Durduruldu.'};$('ytx').onclick=()=>ytMin(!$('yt').classList.contains('min'));
 {let d=null;$('ytbar').addEventListener('pointerdown',e=>{const r=$('yt').getBoundingClientRect();d=[e.clientX-r.x,e.clientY-r.y]});
  addEventListener('pointermove',e=>{if(!d)return;$('yt').style.left=Math.max(0,Math.min(innerWidth-204,e.clientX-d[0]))+'px';$('yt').style.top=Math.max(0,Math.min(innerHeight-228,e.clientY-d[1]))+'px'});addEventListener('pointerup',()=>d=null)}
 

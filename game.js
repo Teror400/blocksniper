@@ -70,7 +70,7 @@ function shoot(){if(me.g==2)return slash();const g=GUNS[me.g];if(me.frz>0||me.de
  if(cheat('aim'))aim();const sp=me.g||cheat('aim')?0:.002+bloom*.0009;ray.setFromCamera({x:(Math.random()-.5)*sp,y:(Math.random()-.5)*sp*1.6},cam);if(sp){me.yaw+=(Math.random()-.5)*.012;me.pit=Math.min(1.4,me.pit+.006)}const wh=ray.intersectObjects(meshes,false)[0];let best=wh?wh.distance:90,hit=null;
  const v=new T.Vector3();
  for(const i in peers){const q=peers[i];if(q.dead||ally(q))continue;const p=q.g.position,k=q.cr?.7:1;
-  for(const [y0,y1,r,head] of [[1.38,1.95,.32,true],[0,1.38,.42,false]]){const bb=new T.Box3(new T.Vector3(p.x-r,p.y+y0*k,p.z-r),new T.Vector3(p.x+r,p.y+y1*k,p.z+r));
+  for(const [y0,y1,r,head] of [[1.38,2.02,.37,true],[0,1.38,.5,false]]){const bb=new T.Box3(new T.Vector3(p.x-r,p.y+y0*k,p.z-r),new T.Vector3(p.x+r,p.y+y1*k,p.z+r));
    if(ray.ray.intersectBox(bb,v)){const d=v.distanceTo(ray.ray.origin);if(d<best){best=d;hit={i,head}}}}}
  const end=ray.ray.at(best,new T.Vector3()),b=box(end.x,end.y,end.z,.12,.12,.12,0xffee55);setTimeout(()=>scene.remove(b),90);gun(me.g,1);
  if(!cheat('aim'))me.pit=Math.min(1.4,me.pit+(me.g?.045:.006));bloom=me.g?28:Math.min(22,bloom+6);muzzle.visible=true;setTimeout(()=>muzzle.visible=false,45);
@@ -153,7 +153,7 @@ function fail(t){cli.end(true);cli=null;for(const i in peers)drop(i);msg(t);busy
 function start(mode){name=$('name').value.trim();if(clean(name).length<3)return msg('Ad en az 3 harf olmalı.');if(clean(name)=='frezzy'&&!SK)return msg('Admin şifresi gerekli.');const mine=isAdmin()?dev:localStorage.getItem('pwh');localStorage.setItem('n',name);
  if(mode=='bot'){practice=true;begin();for(let i=1;i<=(cfg.bots||3);i++){const q=peer('bot'+i,'Bot '+i);q.bot=true;place(q)}return}
  if(cli)return;const ffa=mode=='ffa',room=ffa?'ffa':clean($('room').value),pw=ffa?'herkes':$('pass').value;if(!room||!pw)return msg('Oda adı ve şifre yaz.');
- base=ffa?'blocksniper/v2/ffa/':'blocksniper/v2/r/'+hash(room+'\n'+pw+(cfg.map?'\nm1':''))+'/';if(ffa)setMap(0);const nt='blocksniper/v2/names/'+hash(clean(name));let owner=null,named=false;busy(true);msg('Bağlanıyor…');
+ base=ffa?'blocksniper/v2/ffa/':'blocksniper/v2/r/'+hash(room+'\n'+pw)+'/';if(ffa)setMap(0);const nt='blocksniper/v2/names/'+hash(clean(name));let owner=null,named=false;busy(true);msg('Bağlanıyor…');
  cli=mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{clientId:'bs_'+id,reconnectPeriod:2000,connectTimeout:8000,will:{topic:base+'bye',payload:JSON.stringify({id}),qos:0}});
  const timer=setTimeout(()=>{if(!named)fail('Sunucuya bağlanılamadı. İnternetini kontrol et.')},10000);
  cli.once('connect',()=>cli.subscribe(nt,{qos:1},()=>setTimeout(()=>{named=true;clearTimeout(timer);
@@ -799,7 +799,7 @@ let teamMode=false,score=[0,0],round=0,ping=0,hitN=0,roundEnd=false;const unacke
 me.team=0;
 function ally(q){return teamMode&&q.team&&q.team==me.team}
 // vuruş, karşı taraf onaylayana kadar en çok 3 kez gönderilir
-function hitSend(to,dmg,hd){const n=id+(++hitN),msg_={to,dmg,hd,n};let k=0;(function go(){if(k&&!unacked[n])return;if(k++>2||!peers[to]||peers[to].dead){delete unacked[n];return}unacked[n]=1;send('h',msg_,{qos:1});setTimeout(go,450)})()}
+function hitSend(to,dmg,hd){const n=id+(++hitN),msg_={to,dmg,hd,n};let k=0;(function go(){if(k&&!unacked[n])return;if(!peers[to]||peers[to].dead){delete unacked[n];return}if(k++>2){delete unacked[n];note('📶 Vuruş ulaşmadı');return}unacked[n]=1;send('h',msg_,{qos:1});setTimeout(go,450)})()}
 const css=document.createElement('style');css.textContent='#tsc{position:fixed;left:50%;top:6px;transform:translateX(-50%);display:flex;gap:6px;font:900 18px sans-serif;pointer-events:none;z-index:4}#tsc b{padding:3px 14px;border-radius:8px}#tpick{position:fixed;inset:0;z-index:12;background:#06101ccc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}#tpick button{width:240px;padding:16px;border:0;border-radius:12px;color:#fff;font:bold 18px sans-serif}#pingv{position:fixed;left:64px;top:36px;font:bold 12px sans-serif;text-shadow:0 1px 2px #000;pointer-events:none}#tsc[hidden],#tpick[hidden],#pingv[hidden]{display:none}';document.head&&document.head.append(css);
 const mk_=(tag,i)=>{const e=document.createElement(tag);e.id=i;e.hidden=true;document.body.append(e);return e};
 const tsc=mk_('div','tsc'),tpick=mk_('div','tpick'),pingv=mk_('div','pingv');
@@ -822,8 +822,8 @@ const open0=$('mk').onclick;$('mk').onclick=()=>{tl.hidden=false;open0()};const 
 const snd0=send;send=function(t,o,opt){if(t=='s'){o.pt=Math.round(performance.now());o.hp=Math.ceil(me.hp);if(teamMode){o.tmo=1;o.tm=me.team;o.rd=round;o.sc=score}}if(t=='die'){o.vt=me.team;point(me.team)}snd0(t,o,opt)};
 const om0=onMsg;onMsg=function(t,b){let m;try{m=JSON.parse(b)}catch(e){return}if(!m)return;const k=t.slice(base.length);
  if(m.id==id){if(k=='s'&&m.pt){const d=Math.round(performance.now()-m.pt);ping=ping?Math.round(ping*.8+d*.2):d}return}
- if(k=='ak'){if(m.to==id){delete unacked[m.n];if(peers[m.id])hpBar(peers[m.id],m.hp)}return}
- if(k=='h'){if(m.to!=id)return;if(m.n){const dup=seenHit.has(m.n);if(!dup){seenHit.add(m.n);om0(t,b)}snd0('ak',{to:m.id,n:m.n,hp:Math.ceil(me.hp)},{qos:1});return}}
+ if(k=='ak'){if(m.to==id){if(unacked[m.n]&&m.ok===0)note('🛡 Vuruş sayılmadı');delete unacked[m.n];if(peers[m.id])hpBar(peers[m.id],m.hp)}return}
+ if(k=='h'){if(m.to!=id)return;if(m.n){let ok=1;if(!seenHit.has(m.n)){seenHit.add(m.n);const before=me.hp;om0(t,b);ok=me.hp<before?1:0;hitOk[m.n]=ok}else ok=hitOk[m.n];snd0('ak',{to:m.id,n:m.n,ok,hp:Math.ceil(me.hp)},{qos:1});return}}
  om0(t,b);if(k=='die'&&m.by!='admin')point(m.vt|0);
  if(k=='s'){if(m.tmo&&!teamMode){teamMode=true}const q=peers[m.id];if(!q)return;const tm=m.tm==1||m.tm==2?m.tm:0;if(q.team!==tm){q.team=tm;q.tag.material.color.setHex(TC[tm]);if(q.band)q.band.material=mat(TC[tm]);else{q.band=box(0,1.32,0,.72,.1,.46,TC[tm],q.g)}q.band.visible=!!tm}
   if(Number.isFinite(m.hp))hpBar(q,m.hp);
@@ -839,3 +839,22 @@ const dr0=drop;drop=function(i){const q=peers[i];dr0(i);if(q)q.g.traverse(o=>{if
 window.onerror=(m,s,l)=>{const b=$('ban');b.textContent='Hata: '+m+' (satır '+l+')';b.className='go'};
 ren.domElement.addEventListener&&ren.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault()});
 {const f=document.querySelector&&document.querySelector('footer');if(f&&f.lastChild)f.lastChild.textContent=String(f.lastChild.textContent).replace(/v\d+/,'v34')}
+
+/* v35 */
+const hitOk={};let isHost=false;
+function note(t){const m=$('hm');m.style.color='#7fd8ff';m.textContent=t;clearTimeout(m.t);m.t=setTimeout(()=>m.textContent='',700)}
+// herkes oda kuranın haritasında oynar
+const st1=start;start=function(mode){isHost=mode=='host';st1(mode)};
+const snd1=send;send=function(t,o,opt){if(t=='s'&&isHost&&!duel){o.mh=1;o.mp=cfg.map|0}snd1(t,o,opt)};
+let roomMap=null;const om1=onMsg;onMsg=function(t,b){om1(t,b);if(t.slice(base.length)!='s'||isHost||duel||base.includes('/ffa/'))return;let m;try{m=JSON.parse(b)}catch(e){return}
+ if(m&&m.id!=id&&m.mh&&[0,1,2].includes(m.mp)&&roomMap!==m.mp){roomMap=m.mp;setMap(m.mp);if(playing&&hits(me.p))spawn()}};
+const tm1=toMenu;toMenu=function(){tm1();isHost=false;if(roomMap!==null){roomMap=null;setMap(cfg.map|0)}};
+// karakter parçalarını birleştir: daha az çizim, daha az kasma
+const pr1=peer;peer=function(i,n){const had=!!peers[i],q=pr1(i,n);if(!had){for(const l of q.legs)mergeStatic(l,l.children.filter(c=>c.isMesh));mergeStatic(q.g,q.g.children.filter(c=>c.isMesh&&c!==q.ice&&c!==q.band&&!c.material.transparent))}return q};
+// HUD yalnızca değişince yazılır; kare hızı düşerse kalite otomatik iner
+let frames_=0,t0_=performance.now(),slow=0;
+(function fps(){requestAnimationFrame(fps);frames_++;const now=performance.now();if(now-t0_<2000)return;const f=frames_*1000/(now-t0_);frames_=0;t0_=now;if(!playing||document.hidden){slow=0;return}
+ slow=f<40?slow+1:0;if(slow>=2&&cfg.q>0){slow=0;cfg.q--;save();applyQ();note('Kasma algılandı, grafik düşürüldü')}})();
+// ikinci ışık: karakterler daha belirgin
+const fill=new T.DirectionalLight(0x9fc8ff,.3);fill.position.set(-12,8,-14);scene.add(fill);
+{const f=document.querySelector&&document.querySelector('footer');if(f&&f.lastChild)f.lastChild.textContent=String(f.lastChild.textContent).replace(/v\d+/,'v35')}

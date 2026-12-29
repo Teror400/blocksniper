@@ -299,12 +299,12 @@ function drawTag(q){const c=document.createElement('canvas');c.width=256;c.heigh
 const BROKER='wss://broker.hivemq.com:8884/mqtt',giftTopic=n=>'blocksniper/v2/gift/'+hash(clean(n))+'/',giftBytes=(n,a,ts)=>new TextEncoder().encode(['gift',clean(n),a,ts].join('|'));
 let boxBusy=false;
 function inbox(){const n=$('name').value;if(boxBusy||!clean(n))return;boxBusy=true;const t=giftTopic(n),c=mqtt.connect(BROKER,{clientId:'bsg_'+id+Date.now(),reconnectPeriod:0});
- c.on('connect',()=>c.subscribe(t+'+',{qos:1}));c.on('message',(tp,b)=>{try{const m=JSON.parse(b),got=cfg.got||(cfg.got=[]);if(got.includes(m.ts)||!(m.a>0)||!nacl.sign.detached.verify(giftBytes(n,m.a,m.ts),new Uint8Array(m.sig),PK))return;got.push(m.ts);cfg.coins=(cfg.coins||0)+m.a;save();c.publish(tp,'',{retain:true,qos:1});wallet();msg('🎁 Frezzy sana '+m.a+' coin gönderdi!')}catch(e){}});
+ c.on('connect',()=>c.subscribe(t+'+',{qos:1}));c.on('message',(tp,b)=>{try{const m=JSON.parse(b),got=cfg.got||(cfg.got=[]);if(got.includes(m.ts)||!(m.a>0)||!nacl.sign.detached.verify(giftBytes(n,m.k=='d'?'d'+m.a:m.a,m.ts),new Uint8Array(m.sig),PK))return;got.push(m.ts);if(m.k=='d')cfg.dia=(cfg.dia|0)+m.a;else cfg.coins=(cfg.coins||0)+m.a;save();c.publish(tp,'',{retain:true,qos:1});wallet();msg('🎁 Frezzy sana '+m.a+(m.k=='d'?' 💎 elmas':' coin')+' gönderdi!');party()}catch(e){}});
  setTimeout(()=>{c.end();boxBusy=false},5000)}
 $('gb').onclick=()=>{msg('');show('gift')};$('gback').onclick=()=>show('main');
-$('gsend').onclick=()=>{const n=$('gname').value.trim(),a=Math.floor(+$('gamt').value);if(!SK||!isFz())return;if(clean(n).length<3||!(a>0&&a<=1e6))return msg('İsim ve geçerli bir miktar yaz.');msg('Gönderiliyor…');$('gsend').disabled=true;
+$('gsend').onclick=()=>{const n=$('gname').value.trim(),a=Math.floor(+$('gamt').value);if(!SK||!isFz())return;if(clean(n).length<3||!(a>0&&a<=1e6))return msg('İsim ve geçerli bir miktar yaz.');msg('Gönderiliyor…');$('gsend').disabled=true;const kind=giftKind,unit=kind=='d'?' 💎 elmas ':' coin ';
  const c=mqtt.connect(BROKER,{clientId:'bsa_'+id+Date.now(),reconnectPeriod:0}),end=t=>{clearTimeout(tm);c.end();$('gsend').disabled=false;msg(t)},tm=setTimeout(()=>end('Gönderilemedi. İnterneti kontrol et.'),9000);
- c.on('connect',()=>{const ts=Date.now();c.publish(giftTopic(n)+ts,JSON.stringify({a,ts,sig:Array.from(nacl.sign.detached(giftBytes(n,a,ts),SK))}),{retain:true,qos:1},e=>end(e?'Gönderilemedi.':a+' coin '+n+' adlı oyuncuya gönderildi.'))})};
+ c.on('connect',()=>{const ts=Date.now();c.publish(giftTopic(n)+ts,JSON.stringify({a,ts,k:kind,sig:Array.from(nacl.sign.detached(giftBytes(n,kind=='d'?'d'+a:a,ts),SK))}),{retain:true,qos:1},e=>end(e?'Gönderilemedi.':a+unit+n+' adlı oyuncuya gönderildi.'))})};
 paint();if(!$('main').hidden)show('main');
 
 // vuruş işareti ve hasar sayısı
@@ -777,4 +777,19 @@ setInterval(()=>{if(!duel||duel.over)return;if(!playing){if(Date.now()-duel.t>15
  if(!q){if(duel.seen){if(!duel.gone)duel.gone=Date.now();else if(Date.now()-duel.gone>4000)dResult(true,'Rakip oyundan çıktı')}else if(Date.now()-duel.t>15000){toMenu();dScreen('Rakip bağlanamadı','Tekrar dene',[['Tekrar ara',dSearch],['Menü',()=>dEl.hidden=true]])}}},250);
 
 /* v32: menü butonları */
-const mainEl=$('main'),duelBtn=el(mainEl,'button','⚔️ 1v1 Düello',dSearch);duelBtn.id='duelb';const whBtn=el(mainEl,'button','🎡 Elmas Çarkı',()=>{show('shop');$('shop').hidden=true;$('coins').hidden=true;$('sb').hidden=true;whEl.hidden=false;whUi()});
+const mainEl=$('main'),duelBtn=el(mainEl,'button','⚔️ 1v1 Düello',dSearch);duelBtn.id='duelb';const whBtn=el(document.body,'button','',()=>{show('shop');$('shop').hidden=true;$('coins').hidden=true;$('sb').hidden=true;whEl.hidden=false;whUi()});
+
+/* v33: hediye ekranında coin / elmas seçimi */
+var giftKind='c';
+{const g=$('gift');g.querySelector('b').textContent='🎁 Hediye gönder';const row=document.createElement('div');row.className='gtab';g.insertBefore(row,$('gname'));
+ const bs=[['c','🪙 Coin'],['d','💎 Elmas']].map(([k,t])=>el(row,'button',t,()=>{giftKind=k;mark()})),mark=()=>{bs.forEach((b,i)=>b.className=(i?'d':'c')==giftKind?'on':'');$('gamt').placeholder=giftKind=='d'?'Kaç elmas?':'Kaç coin?'};mark()}
+
+/* v33: çark butonu coin ve elmasın altında */
+whBtn.id='whb';whBtn.innerHTML='<em>🎡</em><span><b>ELMAS ÇARKI</b><small></small></span><u></u>';$('coins').after(whBtn);
+setInterval(()=>{const d=SK&&isFz()?999:cfg.dia|0,daily=cfg.daily!=new Date().toDateString();whBtn.querySelector('small').textContent=daily?'🎁 Günlük ödül hazır':d>=25?'Çevirmeye hazır!':d+' / 25 💎';whBtn.querySelector('u').hidden=!(daily||d>=25)},500);
+
+/* v33: konfeti */
+function party(){const box=document.createElement('div');box.className='party';for(let i=0;i<70;i++){const p=document.createElement('i');p.style.cssText='left:'+Math.random()*100+'%;background:'+['#ffd23f','#4fc3ff','#ff5ad1','#7dff4f','#fff'][i%5]+';animation-delay:'+Math.random()*.5+'s;animation-duration:'+(1.4+Math.random())+'s';box.append(p)}document.body.append(box);setTimeout(()=>box.remove(),3200);
+ [660,880,1100,1320].forEach((f,i)=>setTimeout(()=>beep(f,.18,.12),i*110))}
+whUi=(old=>note=>{old(note);if(note&&/Kazandın|EFSANE|zaten|Günlük/.test(note)){party();const e=whEl.querySelector('.wside em');e.classList.add('win')}})(whUi);
+dScreen=(old=>(title,sub,btns)=>{old(title,sub,btns);if(title.includes('KAZANDIN'))party()})(dScreen);
